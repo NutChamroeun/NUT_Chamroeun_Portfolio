@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import introCoverImg from '../assets/intro-cover.jpg';
-import introCoverMobileImg from '../assets/intro-cover-mobile.jpg';
+import React, { useEffect, useRef, useState } from 'react';
+import introCoverImg from '../assets/intro-cover.png';
+import introCoverMobileImg from '../assets/intro-cover-mobile.png';
 
 const INTRO_SPARKS = [
   { left: '14%', size: 3, delay: '0s', dur: '6.2s' },
@@ -13,161 +13,64 @@ const INTRO_SPARKS = [
   { left: '86%', size: 2.5, delay: '2.2s', dur: '6.6s' },
 ];
 
+const COUNTDOWN_MS = 3000;
+
 export default function IntroCurtain({ lifted, hidden, onContinue }) {
   const [progress, setProgress] = useState(0);
-  const [dragX, setDragX] = useState(0);
-  const [maxDrag, setMaxDrag] = useState(220);
-  const [isDragging, setIsDragging] = useState(false);
-  const [unlocked, setUnlocked] = useState(false);
-
-  const trackRef = useRef(null);
-  const thumbRef = useRef(null);
-  const dragStateRef = useRef({
-    active: false,
-    pointerId: null,
-    startX: 0,
-    startDragX: 0,
-    moved: false,
-  });
-
-  const measureMaxDrag = useCallback(() => {
-    const track = trackRef.current;
-    const thumb = thumbRef.current;
-    if (!track || !thumb) return 220;
-    const padding = 5;
-    const max = Math.max(40, track.clientWidth - thumb.offsetWidth - padding * 2);
-    setMaxDrag(max);
-    return max;
-  }, []);
+  const [secondsLeft, setSecondsLeft] = useState(3);
+  const triggeredRef = useRef(false);
 
   useEffect(() => {
-    if (hidden) return;
-    measureMaxDrag();
-    window.addEventListener('resize', measureMaxDrag);
-    return () => window.removeEventListener('resize', measureMaxDrag);
-  }, [hidden, measureMaxDrag]);
-
-  useEffect(() => {
-    if (hidden) return;
+    if (hidden || lifted) return;
     let rafId = 0;
     const start = performance.now();
-    const duration = 1100;
 
     const tick = (now) => {
+      if (triggeredRef.current) return;
       const elapsed = now - start;
-      const t = Math.min(1, elapsed / duration);
-      const eased = 1 - Math.pow(1 - t, 3);
-      setProgress(Math.round(eased * 100));
-      if (t < 1) {
+      const ratio = Math.min(1, elapsed / COUNTDOWN_MS);
+      setProgress(Math.round(ratio * 100));
+
+      const remaining = Math.max(0, Math.ceil((COUNTDOWN_MS - elapsed) / 1000));
+      setSecondsLeft(remaining);
+
+      if (ratio < 1) {
         rafId = requestAnimationFrame(tick);
+      } else {
+        triggeredRef.current = true;
+        onContinue();
       }
     };
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [hidden]);
-
-  const completeUnlock = useCallback(
-    (clientX, clientY) => {
-      if (unlocked) return;
-      const max = measureMaxDrag();
-      setUnlocked(true);
-      setIsDragging(false);
-      setDragX(max);
-
-      const rect = thumbRef.current && thumbRef.current.getBoundingClientRect();
-      const cx =
-        typeof clientX === 'number' && clientX > 0
-          ? clientX
-          : rect
-            ? rect.left + rect.width / 2
-            : window.innerWidth / 2;
-      const cy =
-        typeof clientY === 'number' && clientY > 0
-          ? clientY
-          : rect
-            ? rect.top + rect.height / 2
-            : window.innerHeight * 0.84;
-
-      setTimeout(() => {
-        onContinue({ clientX: cx, clientY: cy });
-      }, 220);
-    },
-    [unlocked, measureMaxDrag, onContinue]
-  );
+  }, [hidden, lifted, onContinue]);
 
   useEffect(() => {
     if (hidden || lifted) return;
     const onKeyDown = (e) => {
-      if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') {
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') {
         e.preventDefault();
-        completeUnlock();
+        if (!triggeredRef.current) {
+          triggeredRef.current = true;
+          onContinue();
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [hidden, lifted, completeUnlock]);
-
-  const handlePointerDown = (e) => {
-    if (unlocked || lifted) return;
-    const max = measureMaxDrag();
-    dragStateRef.current = {
-      active: true,
-      pointerId: e.pointerId,
-      startX: e.clientX,
-      startDragX: dragX,
-      moved: false,
-      max,
-    };
-    setIsDragging(true);
-    if (e.currentTarget.setPointerCapture) {
-      e.currentTarget.setPointerCapture(e.pointerId);
-    }
-  };
-
-  const handlePointerMove = (e) => {
-    const st = dragStateRef.current;
-    if (!st.active || unlocked) return;
-    const dx = e.clientX - st.startX;
-    if (Math.abs(dx) > 4) st.moved = true;
-    const nextX = Math.max(0, Math.min(st.max, st.startDragX + dx));
-    setDragX(nextX);
-
-    if (nextX / st.max >= 0.92) {
-      st.active = false;
-      completeUnlock(e.clientX, e.clientY);
-    }
-  };
-
-  const handlePointerEnd = (e) => {
-    const st = dragStateRef.current;
-    if (!st.active) return;
-    st.active = false;
-    setIsDragging(false);
-
-    if (unlocked) return;
-
-    const ratio = st.max > 0 ? dragX / st.max : 0;
-    if (!st.moved || ratio >= 0.72) {
-      // Either swiped past threshold OR tapped cleanly — glide to right & enter
-      completeUnlock(e.clientX, e.clientY);
-    } else {
-      // Released early — spring back smoothly
-      setDragX(0);
-    }
-  };
+  }, [hidden, lifted, onContinue]);
 
   if (hidden) return null;
 
-  const isReady = progress >= 100;
-  const swipeRatio = maxDrag > 0 ? Math.max(0, Math.min(1, dragX / maxDrag)) : 0;
-  const statusText = unlocked
-    ? 'ENTERING STUDIO'
-    : progress < 45
-      ? 'INITIALIZING ARCHITECTURE'
-      : progress < 95
-        ? 'CALIBRATING MOTION ENGINE'
-        : 'READY TO EXPLORE';
+  const handleSkip = (e) => {
+    if (triggeredRef.current) return;
+    triggeredRef.current = true;
+    onContinue(e);
+  };
+
+  const statusText =
+    secondsLeft > 0 ? `ENTERING IN ${secondsLeft}S` : 'ENTERING STUDIO';
 
   return (
     <div
@@ -246,7 +149,7 @@ export default function IntroCurtain({ lifted, hidden, onContinue }) {
         </div>
       </div>
 
-      {/* Full-bleed editorial cover artwork seamlessly blended over the motion */}
+      {/* True transparent PNG cover artwork */}
       <div className="intro-cover-stage">
         <div className="intro-cover-media">
           <picture className="intro-cover-picture">
@@ -286,7 +189,7 @@ export default function IntroCurtain({ lifted, hidden, onContinue }) {
       {/* Portal flash bloom on swap */}
       <div className="intro-portal-flash" aria-hidden="true" />
 
-      {/* Bottom editorial loader & swipe-to-continue dock */}
+      {/* Bottom editorial 3s countdown dock */}
       <div className="intro-footer-dock">
         <div className="intro-dock-name">NUT CHAMROEUN</div>
 
@@ -303,70 +206,19 @@ export default function IntroCurtain({ lifted, hidden, onContinue }) {
           </div>
         </div>
 
-        <div
-          ref={trackRef}
-          className={`intro-swipe-track${isReady ? ' is-ready' : ''}${isDragging ? ' is-dragging' : ''}${unlocked ? ' is-unlocked' : ''}${swipeRatio >= 0.68 ? ' is-near' : ''}`}
-          role="slider"
-          tabIndex={0}
-          aria-label="Slide right to continue"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.round(swipeRatio * 100)}
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerEnd}
-          onPointerCancel={handlePointerEnd}
+        <button
+          type="button"
+          className="intro-countdown-pill"
+          onClick={handleSkip}
         >
-          {/* Subtle architectural tick track */}
-          <div className="intro-swipe-ticks" aria-hidden="true" />
-
-          {/* Glowing fill trail behind thumb */}
-          <div
-            className="intro-swipe-fill"
-            style={{ width: `${dragX + 52}px` }}
-            aria-hidden="true"
-          />
-
-          {/* Shimmering prompt text */}
-          <span
-            className="intro-swipe-label"
-            style={{ opacity: unlocked ? 0 : Math.max(0, 1 - swipeRatio * 1.65) }}
-          >
-            Swipe to enter
+          <span className="intro-countdown-badge">
+            {secondsLeft > 0 ? secondsLeft : '✓'}
           </span>
-
-          {/* Right-side target lock zone with animated chevrons */}
-          <span
-            className="intro-swipe-target"
-            style={{ opacity: unlocked ? 0 : 1 }}
-            aria-hidden="true"
-          >
-            <span className="intro-swipe-chevrons">
-              <span className="intro-chev c1">›</span>
-              <span className="intro-chev c2">›</span>
-              <span className="intro-chev c3">›</span>
-            </span>
+          <span className="intro-countdown-text">
+            {secondsLeft > 0 ? `Starting in ${secondsLeft}s` : 'Entering'}
           </span>
-
-          {/* Sculpted draggable thumb knob */}
-          <div
-            ref={thumbRef}
-            className="intro-swipe-thumb"
-            style={{ transform: `translate3d(${dragX.toFixed(1)}px, 0, 0)` }}
-          >
-            <span className="intro-swipe-thumb-ring" aria-hidden="true" />
-            {unlocked ? (
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-                <polyline points="20 6 9 17 4 12" />
-              </svg>
-            ) : (
-              <svg className="intro-thumb-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="5" y1="12" x2="19" y2="12" />
-                <polyline points="13 6 19 12 13 18" />
-              </svg>
-            )}
-          </div>
-        </div>
+          <span className="intro-countdown-skip">Skip →</span>
+        </button>
       </div>
 
       <div className="intro-bottom-edge" aria-hidden="true" />

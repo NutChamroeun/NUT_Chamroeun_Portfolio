@@ -35,16 +35,6 @@ export const MARQUEE_STACK_PILLS = [
   'Docker & Git',
 ];
 
-export const SPARK_POINTS = [
-  { x: 4, y: 48, label: 'MON · 99.7% · 18ms' },
-  { x: 42, y: 38, label: 'TUE · 99.8% · 15ms' },
-  { x: 80, y: 42, label: 'WED · 99.8% · 16ms' },
-  { x: 118, y: 24, label: 'THU · 99.9% · 13ms' },
-  { x: 156, y: 28, label: 'FRI · 99.9% · 14ms' },
-  { x: 196, y: 14, label: 'SAT · 99.9% · 11ms' },
-  { x: 236, y: 18, label: 'SUN · 99.9% · 12ms' },
-];
-
 export const ABOUT_CARDS = [
   {
     label: 'CURRENT ROLE',

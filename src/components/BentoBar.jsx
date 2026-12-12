@@ -1,12 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { SPARK_POINTS } from '../data/portfolioData';
 
 export default function BentoBar({ onNavigate }) {
-  const [sparkState, setSparkState] = useState({
-    x: 196,
-    y: 14,
-    label: 'API Uptime: 99.9%',
-  });
   const [counts, setCounts] = useState({ projects: 0, ventures: 0, stacks: 0 });
   const statsCardRef = useRef(null);
 
@@ -45,35 +39,6 @@ export default function BentoBar({ onNavigate }) {
     }
   }, []);
 
-  const handleSparkMove = (e) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-    const svgX = 4 + ratio * 232;
-
-    let seg = SPARK_POINTS[0];
-    let next = SPARK_POINTS[SPARK_POINTS.length - 1];
-    for (let i = 0; i < SPARK_POINTS.length - 1; i++) {
-      if (svgX >= SPARK_POINTS[i].x && svgX <= SPARK_POINTS[i + 1].x) {
-        seg = SPARK_POINTS[i];
-        next = SPARK_POINTS[i + 1];
-        break;
-      }
-    }
-    const t = next.x === seg.x ? 0 : (svgX - seg.x) / (next.x - seg.x);
-    const svgY = seg.y + (next.y - seg.y) * t;
-    const nearest = t < 0.5 ? seg : next;
-
-    setSparkState({
-      x: Number(svgX.toFixed(1)),
-      y: Number(svgY.toFixed(1)),
-      label: nearest.label,
-    });
-  };
-
-  const handleSparkLeave = () => {
-    setSparkState({ x: 196, y: 14, label: 'API Uptime: 99.9%' });
-  };
-
   return (
     <section className="bento-section">
       <div className="container">
@@ -111,67 +76,12 @@ export default function BentoBar({ onNavigate }) {
             </div>
           </div>
 
-          {/* 02 · LATEST PROJECT */}
-          <div className="ed-card bento-card reveal">
-            <div>
-              <div className="bento-head">
-                <span className="bento-label">LATEST PROJECT</span>
-                <span className="bento-idx">02</span>
-              </div>
-              <div className="bento-title-row">
-                <div className="bento-title" style={{ marginBottom: 0 }}>LurnLurn Platform</div>
-                <span className="bento-metric-pill">LIVE</span>
-              </div>
-            </div>
-
-            <div
-              className="sparkline-wrap"
-              onPointerMove={handleSparkMove}
-              onPointerLeave={handleSparkLeave}
-            >
-              <span className="spark-tooltip">{sparkState.label}</span>
-              <svg width="100%" height="58" viewBox="0 0 240 58" fill="none" preserveAspectRatio="none">
-                <defs>
-                  <linearGradient id="sparkFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#D97706" stopOpacity="0.22" />
-                    <stop offset="100%" stopColor="#D97706" stopOpacity="0" />
-                  </linearGradient>
-                </defs>
-                <line x1="4" y1="54" x2="236" y2="54" stroke="#E2E8F0" strokeWidth="1" strokeDasharray="3 4" />
-                <path
-                  d="M4 46 L42 36 L80 40 L118 22 L156 26 L196 12 L236 16 L236 54 L4 54 Z"
-                  fill="url(#sparkFill)"
-                />
-                <path
-                  className="spark-path"
-                  d="M4 46 L42 36 L80 40 L118 22 L156 26 L196 12 L236 16"
-                  stroke="#D97706"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                <line
-                  x1={sparkState.x}
-                  y1="6"
-                  x2={sparkState.x}
-                  y2="54"
-                  stroke="#D97706"
-                  strokeOpacity="0.38"
-                  strokeDasharray="2 2"
-                  strokeWidth="1"
-                />
-                <circle cx={sparkState.x} cy={Math.max(8, sparkState.y - 2)} r="6.5" fill="#F59E0B" fillOpacity="0.22" />
-                <circle cx={sparkState.x} cy={Math.max(8, sparkState.y - 2)} r="3.4" fill="#EA580C" stroke="#FFFFFF" strokeWidth="1.2" />
-              </svg>
-            </div>
-          </div>
-
-          {/* 03 · AT A GLANCE */}
+          {/* 02 · AT A GLANCE */}
           <div className="ed-card bento-card reveal" ref={statsCardRef}>
             <div>
               <div className="bento-head">
                 <span className="bento-label">AT A GLANCE</span>
-                <span className="bento-idx">03</span>
+                <span className="bento-idx">02</span>
               </div>
               <div className="stats-row">
                 <div className="stat-cell">
@@ -195,12 +105,12 @@ export default function BentoBar({ onNavigate }) {
             </div>
           </div>
 
-          {/* 04 · FEATURED FOCUS */}
+          {/* 03 · FEATURED FOCUS */}
           <div className="ed-card bento-card bento-cta-card reveal">
             <div>
               <div className="bento-head">
                 <span className="bento-label">FEATURED FOCUS</span>
-                <span className="bento-idx">04</span>
+                <span className="bento-idx">03</span>
               </div>
               <p className="bento-desc">
                 Explore 10+ Spring Boot &amp; Laravel backend systems and Flutter mobile apps.
