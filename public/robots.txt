@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://chamroeun.site/sitemap.xml
+Sitemap: https://www.chamroeun.site/sitemap.xml
