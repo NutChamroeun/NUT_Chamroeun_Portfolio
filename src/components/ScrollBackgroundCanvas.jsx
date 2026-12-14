@@ -11,10 +11,15 @@ export default function ScrollBackgroundCanvas() {
 
     const prefersReducedMotion =
       window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isLowPower =
+      window.innerWidth < 768 ||
+      (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ||
+      (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ||
+      (navigator.deviceMemory && navigator.deviceMemory <= 4);
 
     let width = window.innerWidth;
     let height = window.innerHeight;
-    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let dpr = isLowPower ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
 
     let targetScrollY = window.scrollY || 0;
     let smoothScrollY = targetScrollY;
@@ -25,9 +30,10 @@ export default function ScrollBackgroundCanvas() {
     let smoothPointerY = 0;
     let time = 0;
     let rafId = 0;
+    let isRunning = false;
 
-    // Deterministic floating geometric nodes across depth planes
-    const nodes = Array.from({ length: 18 }, (_, i) => {
+    const nodeCount = isLowPower ? 10 : 16;
+    const nodes = Array.from({ length: nodeCount }, (_, i) => {
       const seed = (i + 1) * 1.6180339;
       return {
         xRatio: (seed * 0.73) % 1,
@@ -42,21 +48,40 @@ export default function ScrollBackgroundCanvas() {
     const resize = () => {
       width = window.innerWidth;
       height = window.innerHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = isLowPower || width < 768 ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (!isRunning) renderFrame();
+    };
+
+    const scheduleLoop = () => {
+      if (isRunning || prefersReducedMotion || document.hidden) return;
+      isRunning = true;
+      rafId = requestAnimationFrame(renderFrame);
     };
 
     const onScroll = () => {
       targetScrollY = window.scrollY || 0;
+      scheduleLoop();
     };
 
     const onPointerMove = (e) => {
+      if (isLowPower) return;
       pointerX = (e.clientX / (width || 1) - 0.5) * 2;
       pointerY = (e.clientY / (height || 1) - 0.5) * 2;
+      scheduleLoop();
+    };
+
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        cancelAnimationFrame(rafId);
+        isRunning = false;
+      } else {
+        scheduleLoop();
+      }
     };
 
     const drawGridAndCrosshairs = (scrollY, velAbs) => {
@@ -116,8 +141,8 @@ export default function ScrollBackgroundCanvas() {
     };
 
     const drawTopographicContours = (scrollY, vel) => {
-      const waveCount = 5;
-      const stepX = width < 640 ? 28 : 22;
+      const waveCount = isLowPower ? 3 : 5;
+      const stepX = isLowPower ? 40 : width < 640 ? 28 : 24;
       const clampedVel = Math.max(-36, Math.min(36, vel));
 
       ctx.save();
@@ -327,15 +352,27 @@ export default function ScrollBackgroundCanvas() {
       // 4. Multi-depth geometric particles & velocity streaks
       drawDepthNodes(smoothScrollY, scrollVelocity);
 
-      if (!prefersReducedMotion) {
-        rafId = requestAnimationFrame(renderFrame);
+      // On low-power/mobile devices, stop RAF once scroll settles (0% idle CPU)
+      const isSettled =
+        Math.abs(targetScrollY - smoothScrollY) < 0.35 &&
+        Math.abs(scrollVelocity) < 0.15;
+
+      if (prefersReducedMotion || document.hidden || (isLowPower && isSettled)) {
+        isRunning = false;
+        return;
       }
+
+      isRunning = true;
+      rafId = requestAnimationFrame(renderFrame);
     };
 
     resize();
     window.addEventListener('resize', resize);
     window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    if (!isLowPower) {
+      window.addEventListener('pointermove', onPointerMove, { passive: true });
+    }
+    document.addEventListener('visibilitychange', onVisibilityChange);
 
     renderFrame();
 
@@ -344,6 +381,7 @@ export default function ScrollBackgroundCanvas() {
       window.removeEventListener('resize', resize);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('pointermove', onPointerMove);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, []);
 

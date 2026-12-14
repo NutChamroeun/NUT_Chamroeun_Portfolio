@@ -49,7 +49,7 @@ export default function Navbar({ brandName, activeSection, onNavigate, onOpenCon
           onClick={(e) => handleMobileLinkClick(e, '#hero')}
         >
           <span className="nav-monogram" aria-hidden="true">
-            <img src="./favicon.png" alt="" className="nav-logo-img" />
+            <img src="./favicon.svg" alt="" className="nav-logo-img" />
           </span>
           <span className="nav-brand-text">{brandName}</span>
         </a>

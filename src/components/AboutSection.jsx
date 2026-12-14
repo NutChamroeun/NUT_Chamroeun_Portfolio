@@ -7,7 +7,7 @@ export default function AboutSection({ onSpotlightMove }) {
       <div className="container">
         <div className="about-grid">
           <div className="reveal">
-            <span className="eyebrow">WHO I AM</span>
+            <span className="eyebrow">WHO AM I</span>
             <span className="heading-mask">
               <h2 className="section-title" style={{ color: '#F8FAFC' }}>ABOUT</h2>
             </span>

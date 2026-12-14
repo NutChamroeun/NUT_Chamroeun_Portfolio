@@ -14,7 +14,14 @@ export default function PortraitStage() {
 
     const prefersReducedMotion =
       window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReducedMotion) return;
+    const isMobileOrLowSpec =
+      window.innerWidth < 768 ||
+      (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ||
+      (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ||
+      (navigator.deviceMemory && navigator.deviceMemory <= 4);
+
+    // On mobile / low-spec devices, let pure CSS handle lightweight GPU float instead of 60fps JS + drop-shadow repaints
+    if (prefersReducedMotion || isMobileOrLowSpec) return;
 
     let tiltX = 0;
     let tiltY = 0;

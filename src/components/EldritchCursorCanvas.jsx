@@ -8,6 +8,19 @@ export default function EldritchCursorCanvas({ shockwaveRef }) {
     const cCtx = cursorCanvas ? cursorCanvas.getContext('2d') : null;
     if (!cursorCanvas || !cCtx) return;
 
+    const isTouchOrReduced =
+      (window.matchMedia && window.matchMedia('(hover: none), (pointer: coarse)').matches) ||
+      (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+    if (isTouchOrReduced) {
+      cursorCanvas.style.display = 'none';
+      return;
+    }
+
+    const isLowSpec =
+      (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ||
+      (navigator.deviceMemory && navigator.deviceMemory <= 4);
+
     let viewW = 0;
     let viewH = 0;
     let rafId = 0;
@@ -15,8 +28,8 @@ export default function EldritchCursorCanvas({ shockwaveRef }) {
     const BASE_RADIUS = 28;
     const HOVER_RADIUS = 38;
     const HOLD_RADIUS = 62;
-    const MAX_SPARKS = 130;
-    const MAX_RIBBON = 18;
+    const MAX_SPARKS = isLowSpec ? 48 : 110;
+    const MAX_RIBBON = isLowSpec ? 10 : 18;
 
     const magic = {
       seen: false,
